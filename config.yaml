@@ -1,0 +1,38 @@
+channel:
+  niche: tech, AI and mind-blowing science facts
+  audience: curious 18-34 year olds in India and worldwide
+  language: English
+  tone: energetic, punchy, curiosity-driven
+trends:
+  geo: IN
+  sources:
+  - google_trends
+  - reddit
+  - hackernews
+  - wikipedia
+  max_candidates: 12
+  topics_per_run: 3
+script:
+  target_seconds: 35
+  max_revisions: 2
+critic:
+  min_score: 70
+video:
+  width: 1080
+  height: 1920
+  fps: 60
+  voice: en-US-AndrewMultilingualNeural
+  voice_rate: +8%
+  music_volume: 0.12
+  theme: auto
+upload:
+  auto_publish: false
+  headless: false
+  login_wait_seconds: 300
+scheduler:
+  enabled: false
+  every_hours: 8
+  max_reels_per_day: 3
+llm:
+  model: claude-opus-5-5
+  effort: medium

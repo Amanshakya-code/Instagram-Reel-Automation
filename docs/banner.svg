@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a0c10"/><stop offset="1" stop-color="#161028"/>
+    </linearGradient>
+    <linearGradient id="brand" x1="0" x2="1">
+      <stop offset="0" stop-color="#9887ef"/><stop offset=".35" stop-color="#e24d8b"/>
+      <stop offset=".7" stop-color="#e76624"/><stop offset="1" stop-color="#ffd60a"/>
+      <animateTransform attributeName="gradientTransform" type="translate" values="-1 0;1 0;-1 0" dur="8s" repeatCount="indefinite"/>
+    </linearGradient>
+    <linearGradient id="phone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b1f6e"><animate attributeName="stop-color" values="#3b1f6e;#0e4f63;#6e1f4a;#3b1f6e" dur="9s" repeatCount="indefinite"/></stop>
+      <stop offset="1" stop-color="#120b24"/>
+    </linearGradient>
+    <clipPath id="scr"><rect x="955" y="38" width="128" height="226" rx="14"/></clipPath>
+    <style>
+      .t{font-family:'Segoe UI',Inter,Helvetica,Arial,sans-serif}
+      .orb{animation:float 7s ease-in-out infinite}
+      .o2{animation-delay:-2.5s}.o3{animation-delay:-4.5s}
+      @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-18px)}}
+      .cap{animation:pop 2.4s ease-in-out infinite;transform-origin:1019px 210px}
+      @keyframes pop{0%,8%{transform:scale(.6);opacity:0}16%{transform:scale(1.12);opacity:1}24%,85%{transform:scale(1);opacity:1}100%{opacity:0}}
+      .rec{animation:blink 1.2s infinite}@keyframes blink{50%{opacity:.25}}
+      .chip{animation:rise .6s ease-out both}
+      .c2{animation-delay:.15s}.c3{animation-delay:.3s}.c4{animation-delay:.45s}.c5{animation-delay:.6s}.c6{animation-delay:.75s}
+      @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+      .scan{animation:scan 3s linear infinite}@keyframes scan{from{transform:translateY(0)}to{transform:translateY(226px)}}
+    </style>
+  </defs>
+  <rect width="1200" height="300" rx="22" fill="url(#bg)"/>
+  <circle class="orb" cx="140" cy="70" r="90" fill="#9887ef" opacity=".10"/>
+  <circle class="orb o2" cx="760" cy="250" r="120" fill="#e24d8b" opacity=".08"/>
+  <circle class="orb o3" cx="1120" cy="40" r="70" fill="#ffd60a" opacity=".08"/>
+
+  <rect x="60" y="62" width="56" height="56" rx="14" fill="url(#brand)"/>
+  <text x="88" y="100" text-anchor="middle" class="t" font-size="28" font-weight="900" fill="#111">R</text>
+  <text x="132" y="104" class="t" font-size="46" font-weight="800" fill="#fff">ReelForge</text>
+  <text x="62" y="150" class="t" font-size="21" fill="#c9cfdc">Autonomous Instagram Reel studio: trends → script → AI critic</text>
+  <text x="62" y="178" class="t" font-size="21" fill="#c9cfdc">→ 60fps render → hashtags → upload, all watchable live.</text>
+
+  <g class="t" font-size="13" font-weight="700">
+    <g class="chip"><rect x="62" y="206" width="92" height="30" rx="15" fill="#1b2030" stroke="#2e3648"/><text x="108" y="226" text-anchor="middle" fill="#e9ecf2">📡 Trends</text></g>
+    <g class="chip c2"><rect x="162" y="206" width="88" height="30" rx="15" fill="#1b2030" stroke="#2e3648"/><text x="206" y="226" text-anchor="middle" fill="#e9ecf2">✍️ Script</text></g>
+    <g class="chip c3"><rect x="258" y="206" width="84" height="30" rx="15" fill="#1b2030" stroke="#2e3648"/><text x="300" y="226" text-anchor="middle" fill="#e9ecf2">🧠 Critic</text></g>
+    <g class="chip c4"><rect x="350" y="206" width="104" height="30" rx="15" fill="#1b2030" stroke="#2e3648"/><text x="402" y="226" text-anchor="middle" fill="#e9ecf2">🎬 60fps Edit</text></g>
+    <g class="chip c5"><rect x="462" y="206" width="104" height="30" rx="15" fill="#1b2030" stroke="#2e3648"/><text x="514" y="226" text-anchor="middle" fill="#e9ecf2"># Hashtags</text></g>
+    <g class="chip c6"><rect x="574" y="206" width="96" height="30" rx="15" fill="#3a3208" stroke="#ffd60a"/><text x="622" y="226" text-anchor="middle" fill="#ffd60a">📤 Upload</text></g>
+  </g>
+
+  <!-- phone -->
+  <rect x="945" y="26" width="148" height="250" rx="22" fill="#05060a" stroke="#2e3648" stroke-width="2"/>
+  <g clip-path="url(#scr)">
+    <rect x="955" y="38" width="128" height="226" fill="url(#phone)"/>
+    <circle class="orb" cx="985" cy="90" r="16" fill="#fff" opacity=".12"/>
+    <circle class="orb o2" cx="1060" cy="170" r="22" fill="#fff" opacity=".10"/>
+    <text x="1019" y="112" text-anchor="middle" font-size="30">🤯</text>
+    <text x="1019" y="140" text-anchor="middle" class="t" font-size="15" font-weight="900" fill="#ffd60a">WAIT FOR IT</text>
+    <g class="cap"><rect x="975" y="196" width="88" height="24" rx="5" fill="#ffd60a"/><text x="1019" y="213" text-anchor="middle" class="t" font-size="12" font-weight="900" fill="#111">MIND-BLOWN</text></g>
+    <rect class="scan" x="955" y="38" width="128" height="2" fill="#ffd60a" opacity=".35"/>
+  </g>
+  <circle class="rec" cx="968" cy="52" r="4" fill="#ff3b3b"/>
+  <text x="1019" y="292" text-anchor="middle" class="t" font-size="11" fill="#636c80">1080×1920 · 60 fps</text>
+</svg>

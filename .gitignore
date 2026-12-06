@@ -1,0 +1,32 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+cookies*.json
+
+# Runtime data: database, Instagram browser session, rendered reels
+data/
+output/
+*.db
+*.sqlite*
+*.log
+
+# Local media (may be copyrighted)
+assets/music/*
+!assets/music/.gitkeep
+
+# Editor / OS / tooling
+.claude/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

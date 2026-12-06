@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReelForge · Autonomous Reel Studio</title>
+<style>
+:root{
+  --bg:#0b0d12;--panel:#12151c;--panel2:#171b24;--line:#232836;--line2:#2d3344;
+  --text:#eceef3;--text2:#9aa1b2;--text3:#6b7285;
+  --blue:#338ced;--orange:#e76624;--aqua:#00a888;--violet:#9887ef;--magenta:#e24d8b;
+  --good:#0aac23;--warn:#fbb315;--bad:#eb6263;--accent:#ffd60a;
+  --r:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",Inter,system-ui,sans-serif}
+a{color:var(--blue)}
+button{font:inherit;cursor:pointer}
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+/* sidebar */
+.side{background:#0e1117;border-right:1px solid var(--line);padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px 22px}
+.logo{width:34px;height:34px;border-radius:10px;background:conic-gradient(from 200deg,#9887ef,#e24d8b,#e76624,#ffd60a,#9887ef);display:grid;place-items:center;font-weight:900;color:#0b0d12}
+.brand b{font-size:17px;letter-spacing:.2px}.brand small{display:block;color:var(--text3);font-size:11px}
+.nav{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:var(--text2);border:0;background:none;text-align:left;width:100%}
+.nav:hover{background:var(--panel)} .nav.on{background:var(--panel2);color:var(--text);box-shadow:inset 3px 0 0 var(--accent)}
+.nav .cnt{margin-left:auto;background:var(--accent);color:#111;border-radius:99px;font-size:11px;font-weight:700;padding:1px 7px}
+.side .foot{margin-top:auto;font-size:12px;color:var(--text3);padding:8px}
+/* main */
+main{padding:24px 30px 60px;max-width:1500px;width:100%;min-width:0}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:22px;flex-wrap:wrap}
+.top h1{font-size:22px;margin:0;font-weight:700}
+.top .sub{color:var(--text3);font-size:13px}
+.pills{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.pill{display:flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid var(--line);border-radius:99px;font-size:12px;color:var(--text2);background:var(--panel)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--text3)}
+.dot.g{background:var(--good);box-shadow:0 0 8px var(--good)}.dot.w{background:var(--warn)}.dot.b{background:var(--bad)}
+.btn{border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:9px 15px;border-radius:10px;font-weight:600}
+.btn:hover{border-color:var(--text3)}
+.btn.primary{background:linear-gradient(135deg,#ffd60a,#e76624);color:#14110a;border:0}
+.btn.primary:disabled{opacity:.55;cursor:not-allowed}
+.btn.good{background:var(--good);border:0;color:#fff}.btn.bad{background:transparent;border-color:#5a2c2f;color:var(--bad)}
+.btn.sm{padding:6px 10px;font-size:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.card h3{margin:0 0 12px;font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--text2);font-weight:600;display:flex;align-items:center;gap:8px}
+.grid{display:grid;gap:16px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:16px}
+.kpi .v{font-size:28px;font-weight:700;letter-spacing:-.5px}.kpi .l{color:var(--text3);font-size:12px;margin-top:2px}
+.view{display:none}.view.on{display:block}
+/* pipeline */
+.flow{display:grid;grid-template-columns:repeat(6,1fr);gap:0;position:relative;padding:8px 0 4px}
+.node{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;cursor:pointer;padding:6px}
+.node .ic{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;font-size:26px;background:var(--panel2);border:1px solid var(--line2);position:relative;z-index:2;transition:.25s}
+.node .nm{margin-top:10px;font-weight:600;font-size:13px}
+.node .st{font-size:11px;color:var(--text3);margin-top:2px;min-height:16px}
+.node::after{content:"";position:absolute;top:38px;left:calc(50% + 34px);right:calc(-50% + 34px);height:2px;background:var(--line2);z-index:1}
+.node:last-child::after{display:none}
+.node.done .ic{border-color:var(--good);background:#0d2414}
+.node.done::after{background:var(--good)}
+.node.running .ic{border-color:var(--accent);box-shadow:0 0 0 6px rgba(255,214,10,.08),0 0 26px rgba(255,214,10,.35);animation:pulse 1.4s infinite}
+.node.running::after{background:linear-gradient(90deg,var(--accent) 0 30%,var(--line2) 30%);background-size:200% 100%;animation:flow 1s linear infinite}
+.node.failed .ic{border-color:var(--bad);background:#2a1214}
+.node.waiting .ic{border-color:var(--violet);background:#1d1a33}
+.node.skipped .ic{opacity:.35}
+.node.sel .nm{color:var(--accent)}
+.node svg.ring{position:absolute;top:2px;width:72px;height:72px;z-index:3;pointer-events:none}
+@keyframes pulse{50%{transform:scale(1.05)}}
+@keyframes flow{to{background-position:-100% 0}}
+.two{grid-template-columns:1.35fr 1fr;margin-top:16px}
+@media(max-width:1100px){.two{grid-template-columns:1fr}.app{grid-template-columns:1fr}.side{display:none}}
+/* logs */
+.logs{font:12px/1.55 "Cascadia Code",Consolas,monospace;background:#090b0f;border:1px solid var(--line);border-radius:10px;height:430px;overflow:auto;padding:10px 12px}
+.logs div{white-space:pre-wrap;word-break:break-word}
+.logs .t{color:var(--text3)}.logs .s{color:var(--violet)}.logs .warn{color:var(--warn)}.logs .error{color:var(--bad)}
+/* details */
+.detail{min-height:430px}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:6px 12px;font-size:13px}.kv dt{color:var(--text3)}.kv dd{margin:0}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);font-size:12px;margin:2px;color:var(--text2)}
+.scene{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.scene .n{width:24px;height:24px;border-radius:7px;background:var(--panel2);display:grid;place-items:center;font-size:11px;color:var(--text2)}
+.scene b{color:var(--accent);font-size:12px;letter-spacing:.4px}
+.bar{display:grid;grid-template-columns:140px 1fr 36px;align-items:center;gap:10px;margin:7px 0;font-size:12px;color:var(--text2)}
+.bar .tr{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden}.bar .fl{height:100%;border-radius:99px;background:var(--blue)}
+.bar .num{text-align:right;color:var(--text)}
+.score{font-size:44px;font-weight:800;letter-spacing:-1px}
+.progress{height:6px;background:var(--panel2);border-radius:99px;overflow:hidden;margin:6px 0 12px}.progress>div{height:100%;background:var(--accent);transition:width .3s}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--text3);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.6px;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:hover td{background:#141821}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:2px 9px;border-radius:99px;background:var(--panel2);border:1px solid var(--line)}
+input,textarea,select{width:100%;background:#0d1016;border:1px solid var(--line2);color:var(--text);border-radius:9px;padding:8px 10px;font:inherit}
+textarea{resize:vertical;min-height:110px}
+label{display:block;font-size:12px;color:var(--text2);margin:10px 0 4px}
+.queue{grid-template-columns:repeat(auto-fill,minmax(560px,1fr))}
+.qcard{display:grid;grid-template-columns:230px 1fr;gap:18px}
+video{width:100%;border-radius:12px;background:#000;aspect-ratio:9/16;object-fit:cover}
+.empty{color:var(--text3);text-align:center;padding:50px 10px}
+.mini{width:62px;padding:5px 6px;font-size:12px}
+.chart{position:relative}.chart svg{width:100%;height:220px;display:block}
+.tip{position:absolute;pointer-events:none;background:#1d2230;border:1px solid var(--line2);padding:6px 9px;border-radius:8px;font-size:12px;white-space:nowrap;display:none;z-index:5}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}.shots img{width:100%;border-radius:8px;border:1px solid var(--line)}
+.toast{position:fixed;bottom:22px;right:22px;background:var(--panel2);border:1px solid var(--line2);padding:12px 16px;border-radius:12px;box-shadow:0 10px 30px #0008;display:none;z-index:50}
+.muted{color:var(--text3)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.settings{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+
+/* ===== pipeline board ===== */
+.runbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.runbar select{width:auto;min-width:260px}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid var(--line2);background:var(--panel2)}
+.badge.running{color:var(--accent);border-color:#5c4f12;background:#221e0b}
+.badge.done,.badge.published{color:#6fdc80;border-color:#1d4a26;background:#0d1f11}
+.badge.awaiting_approval,.badge.waiting{color:#bcb2ff;border-color:#3b3470;background:#17142b}
+.badge.failed,.badge.rejected{color:var(--bad);border-color:#5a2c2f;background:#241113}
+.kpis.compact{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.kpis.compact .card{padding:12px 14px}.kpis.compact .v{font-size:21px}
+.board-wrap{overflow-x:auto;padding:4px 2px 10px}
+.board{display:grid;grid-template-columns:repeat(6,minmax(168px,1fr));gap:24px;min-width:1130px}
+.sbox{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;cursor:pointer;transition:border-color .2s,box-shadow .2s}
+.sbox:hover{border-color:var(--line2)}
+.sbox::after{content:"";position:absolute;top:34px;right:-25px;width:24px;height:2px;background:var(--line2)}
+.sbox::before{content:"";position:absolute;top:29px;right:-25px;border:6px solid transparent;border-left:8px solid var(--line2);border-right:0;z-index:1}
+.sbox:last-child::after,.sbox:last-child::before{display:none}
+.sbox.done::after{background:var(--good)}.sbox.done::before{border-left-color:var(--good)}
+.sbox.running::after{background:linear-gradient(90deg,var(--accent) 0 40%,var(--line2) 40%);background-size:200% 100%;animation:flow 1s linear infinite}
+.sbox .hd{display:flex;align-items:center;gap:10px;padding:12px 13px 10px;border-bottom:1px solid var(--line)}
+.sbox .ix{font:600 11px Consolas,monospace;color:var(--text3)}
+.sbox .ico{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:19px;background:var(--panel2);border:1px solid var(--line2);flex:none}
+.sbox .tt{font-weight:700;font-size:13.5px;line-height:1.2}.sbox .tm{font-size:11px;color:var(--text3)}
+.sbox.running{border-color:#6b5b12;box-shadow:0 0 0 1px #6b5b12,0 0 28px rgba(255,214,10,.12)}
+.sbox.running .ico{border-color:var(--accent);animation:pulse 1.4s infinite}
+.sbox.done .ico{border-color:#1d6b2a;background:#0d2414}
+.sbox.failed{border-color:#5a2c2f}.sbox.failed .ico{border-color:var(--bad);background:#2a1214}
+.sbox.waiting{border-color:#3b3470}.sbox.waiting .ico{border-color:var(--violet);background:#1d1a33}
+.sbox.skipped,.sbox.pending{opacity:.62}
+.sbox.sel{outline:2px solid var(--accent);outline-offset:2px}
+.sbox .pb{height:3px;background:var(--panel2)}.sbox .pb>div{height:100%;background:var(--accent);transition:width .3s}.sbox.done .pb>div{background:var(--good)}
+.steps{list-style:none;margin:0;padding:8px 10px 10px;display:flex;flex-direction:column;gap:2px;flex:1}
+.steps li{display:grid;grid-template-columns:18px 1fr;gap:7px;align-items:start;padding:4px 4px;border-radius:7px;font-size:12px}
+.steps li .lb{color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.steps li .dt{grid-column:2;color:var(--text3);font-size:11px;margin-top:-1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.steps li.running{background:#1e1b0c}
+.si{width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:800;margin-top:1px}
+.si.done{background:var(--good);color:#fff}.si.failed{background:var(--bad);color:#fff}.si.skipped{background:var(--line2);color:var(--text2)}
+.si.running{border:2px solid var(--accent);border-top-color:transparent;animation:spin .8s linear infinite}
+.si.pending{border:2px solid var(--line2)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.steps li.none{display:block;color:var(--text3);font-size:12px;padding:6px 4px}
+.sbox .ft{padding:8px 11px;border-top:1px solid var(--line);font-size:11px;color:var(--text2);display:flex;justify-content:space-between;align-items:center;gap:6px}
+.sbox .ft>span{white-space:nowrap}
+/* stage cards */
+.scards{display:flex;flex-direction:column;gap:14px;margin-top:18px;position:relative}
+.scard{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;scroll-margin-top:16px}
+.scard.running{border-color:#6b5b12}.scard.failed{border-color:#5a2c2f}.scard.waiting{border-color:#3b3470}
+.scard .ch{display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;user-select:none}
+.scard .ch .num{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--panel2);font:700 12px Consolas,monospace;color:var(--text2)}
+.scard.done .ch .num{background:#0d2414;color:#6fdc80}.scard.running .ch .num{background:#221e0b;color:var(--accent)}
+.scard .ch h4{margin:0;font-size:15px}.scard .ch .desc{color:var(--text3);font-size:12px}
+.scard .ch .rt{margin-left:auto;display:flex;align-items:center;gap:10px;color:var(--text3);font-size:12px}
+.scard .chev{transition:transform .2s;color:var(--text3)}.scard.open .chev{transform:rotate(90deg)}
+.scard .cb{display:none;border-top:1px solid var(--line)}.scard.open .cb{display:block}
+.tabs{display:flex;gap:2px;padding:8px 14px 0;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;color:var(--text3);padding:8px 12px;border-bottom:2px solid transparent;font-weight:600;font-size:12.5px}
+.tabs button.on{color:var(--text);border-bottom-color:var(--accent)}
+.pane{padding:16px 18px}
+.pane .logs{height:auto;max-height:340px}
+.pane pre{margin:0;max-height:380px;overflow:auto;font:12px/1.5 Consolas,monospace;color:var(--text2);background:#090b0f;border:1px solid var(--line);border-radius:10px;padding:12px}
+.live{display:grid;grid-template-columns:200px 1fr;gap:18px;align-items:start}
+.live img{width:200px;aspect-ratio:9/16;object-fit:cover;border-radius:12px;border:1px solid var(--line2);background:#000}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:1100px){.cols2,.live{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="logo">R</div><div><b>ReelForge</b><small>autonomous reel studio</small></div></div>
+    <button class="nav on" data-v="overview">◉ Pipeline</button>
+    <a class="nav" href="/studio" style="text-decoration:none">🎬 Live studio <span class="cnt" style="background:#e24d8b;color:#fff">NEW</span></a>
+    <button class="nav" data-v="queue">✓ Approval queue <span class="cnt" id="qcnt" hidden>0</span></button>
+    <button class="nav" data-v="library">▤ Library &amp; analytics</button>
+    <button class="nav" data-v="trends">↗ Trend radar</button>
+    <button class="nav" data-v="runs">⟳ Run history</button>
+    <button class="nav" data-v="settings">⚙ Settings</button>
+    <div class="foot" id="clock"></div>
+  </aside>
+
+  <main>
+    <div class="top">
+      <div><h1 id="vtitle">Pipeline</h1><div class="sub" id="vsub">Trend → Script → Critic → 60fps Video → Metadata → Instagram</div></div>
+      <div class="pills">
+        <span class="pill" id="p-llm"><span class="dot"></span>Claude</span>
+        <span class="pill" id="p-px"><span class="dot"></span>Stock photos</span>
+        <span class="pill" id="p-sch"><span class="dot"></span>Scheduler</span>
+        <span class="pill" id="p-mode"><span class="dot"></span>Publish</span>
+      </div>
+      <a class="btn" href="/studio" target="reelforge-studio" style="text-decoration:none">🎬 Watch in Studio</a>
+      <button class="btn primary" id="runbtn">▶ Run pipeline</button>
+    </div>
+
+    <!-- OVERVIEW / PIPELINE BOARD -->
+    <section class="view on" id="v-overview">
+      <div class="grid kpis compact" id="kpis"></div>
+      <div class="runbar">
+        <select id="runpick" title="Choose a run to inspect"></select>
+        <span class="badge" id="runstatus">–</span>
+        <span class="muted" id="runmeta"></span>
+        <span class="muted" style="margin-left:auto" id="runelapsed"></span>
+      </div>
+      <div class="board-wrap"><div class="board" id="board"></div></div>
+      <div class="scards" id="scards"></div>
+      <div class="card" style="margin-top:14px"><h3 style="cursor:pointer;margin:0" onclick="this.nextElementSibling.hidden=!this.nextElementSibling.hidden">Full run log ▾</h3>
+        <div class="logs" id="logs" hidden style="margin-top:12px"></div></div>
+    </section>
+
+    <!-- QUEUE -->
+    <section class="view" id="v-queue"><div class="grid queue" id="queue"></div></section>
+
+    <!-- LIBRARY -->
+    <section class="view" id="v-library">
+      <div class="grid" style="grid-template-columns:1fr 1fr;margin-bottom:16px">
+        <div class="card"><h3>Critic score per reel</h3><div class="chart" id="ch-score"></div></div>
+        <div class="card"><h3>Views per reel</h3><div class="chart" id="ch-views"></div></div>
+      </div>
+      <div class="card" style="margin-bottom:16px"><h3>What the critic has learned from your history</h3><div id="insights"></div></div>
+      <div class="card"><h3>All reels · enter real Instagram numbers so the critic learns</h3><div style="overflow:auto"><table id="libtable"></table></div></div>
+    </section>
+
+    <!-- TRENDS -->
+    <section class="view" id="v-trends"><div class="card"><h3>Latest trend signals</h3><table id="trendtable"></table></div></section>
+
+    <!-- RUNS -->
+    <section class="view" id="v-runs"><div class="card"><h3>Runs</h3><table id="runtable"></table></div></section>
+
+    <!-- SETTINGS -->
+    <section class="view" id="v-settings">
+      <div class="grid settings" id="settings"></div>
+      <div class="row" style="margin-top:16px">
+        <button class="btn primary" id="savecfg">Save settings</button>
+        <button class="btn" id="loginbtn">Open Instagram login window</button>
+        <span class="muted">You log in yourself, once. The session is stored locally in data/browser_profile.</span>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const api=(p,o={})=>fetch(p,{headers:{"Content-Type":"application/json"},...o}).then(async r=>{if(!r.ok)throw new Error((await r.json().catch(()=>({}))).detail||r.statusText);return r.json()});
+const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",3500)};
+const fmt=n=>n==null?"–":n>=1e6?(n/1e6).toFixed(1)+"M":n>=1e3?(n/1e3).toFixed(1)+"k":String(n);
+const ago=ts=>{if(!ts)return"";const s=Date.now()/1000-ts;return s<60?"just now":s<3600?Math.floor(s/60)+"m ago":s<86400?Math.floor(s/3600)+"h ago":Math.floor(s/86400)+"d ago"};
+const dur=(a,b)=>{if(!a)return"";const s=Math.round((b||Date.now()/1000)-a);return s<60?s+"s":Math.floor(s/60)+"m "+(s%60)+"s"};
+
+const META={
+  trends:["📡","Trend radar","Pull live signals and let AI pick reel-worthy topics"],
+  script:["✍️","Script writer","Write a scene-by-scene script for each candidate topic"],
+  critic:["🧠","Virality critic","Score every draft against retention science and your history"],
+  video:["🎬","60fps render","Voice, captions, visuals → 1080×1920 @ 60fps MP4"],
+  metadata:["#️⃣","Title & hashtags","Title, caption, 3-tier hashtags, best posting time"],
+  upload:["📤","Instagram upload","Approval gate, then browser automation posts the reel"]};
+const STLABEL={pending:"Queued",running:"Running",done:"Done",failed:"Failed",skipped:"Skipped",waiting:"Awaiting approval"};
+const STATUSDOT={published:"g",awaiting_approval:"w",running:"w",failed:"b",rejected:"b",uploading:"w"};
+const SICON={done:"✓",failed:"✕",skipped:"–",running:"",pending:""};
+let S=null, run=null, follow=true, progress={}, ui={}, previewTs=0, focus=null;
+
+/* ---------- navigation ---------- */
+const TITLES={overview:["Pipeline","Every stage of the run, live"],queue:["Approval queue","Review, edit and publish finished reels"],library:["Library & analytics","Performance feedback loop"],trends:["Trend radar","Raw signals from Google Trends, Reddit, Hacker News and Wikipedia"],runs:["Run history","Every pipeline execution"],settings:["Settings","Channel, model, video and publishing options"]};
+$$(".nav").forEach(b=>b.onclick=()=>show(b.dataset.v));
+function show(v){$$(".nav").forEach(b=>b.classList.toggle("on",b.dataset.v===v));$$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
+  $("#vtitle").textContent=TITLES[v][0];$("#vsub").textContent=TITLES[v][1];
+  ({queue:loadQueue,library:loadLibrary,trends:loadTrends,runs:loadRuns,settings:loadSettings})[v]?.();}
+
+/* ---------- global state ---------- */
+async function refresh(){
+  S=await api("/api/state");
+  const k=S.kpis;
+  $("#kpis").innerHTML=[["Runs",k.runs],["Success rate",k.success_rate+"%"],["Published",k.published],["Awaiting approval",k.awaiting],["Avg critic score",k.avg_score||"–"],["Total views",fmt(k.total_views)],["Avg run time",k.avg_render_min?k.avg_render_min+" min":"–"]]
+    .map(([l,v])=>`<div class="card kpi"><div class="v">${esc(v)}</div><div class="l">${l}</div></div>`).join("");
+  const q=$("#qcnt");q.hidden=!k.awaiting;q.textContent=k.awaiting;
+  pill("#p-llm",S.llm.online===null?"":S.llm.online?"g":"w",S.llm.online===null?"Claude: checking…":S.llm.online?"Claude · "+S.llm.model:"Claude offline · templates");
+  pill("#p-px",S.pexels?"g":"",S.pexels?"Pexels stock photos":"Procedural visuals");
+  pill("#p-sch",S.scheduler.enabled?"g":"",S.scheduler.enabled?`Every ${S.scheduler.every_hours}h`+(S.scheduler.next_run?` · next ${new Date(S.scheduler.next_run*1000).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}`:""):"Scheduler off");
+  pill("#p-mode",S.config.upload.auto_publish?"w":"g",S.config.upload.auto_publish?"Auto-publish ON":"Approval required");
+  $("#runbtn").disabled=S.running;$("#runbtn").textContent=S.running?"● Running…":"▶ Run pipeline";
+  await loadRunPicker();
+  if(follow&&S.latest_run&&(!run||run.id!==S.latest_run.id||!S.running)) setRun(S.latest_run);
+  else if(!S.latest_run) renderAll();
+}
+function pill(sel,c,txt){const p=$(sel);p.querySelector(".dot").className="dot "+c;p.lastChild.textContent=txt;}
+
+async function loadRunPicker(){
+  const rs=await api("/api/runs");const sel=$("#runpick");const cur=run?.id;
+  sel.innerHTML=rs.length?rs.map(r=>`<option value="${r.id}" ${r.id===cur?"selected":""}>Run #${r.id} · ${esc(r.topic||r.status.replace("_"," "))} · ${new Date(r.started*1000).toLocaleString([], {month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})}</option>`).join(""):`<option>No runs yet — click ▶ Run pipeline</option>`;
+}
+$("#runpick").onchange=async e=>{const id=+e.target.value;const latest=S?.latest_run?.id;follow=id===latest;setRun(await api("/api/runs/"+id));};
+
+function setRun(r){
+  const changed=!run||run.id!==r.id; run=r;
+  if(changed){ui={};progress={};previewTs=Date.now();
+    r.stages.forEach(s=>ui[s.stage]={open:["running","waiting","failed"].includes(s.status),tab:"out"});
+    const last=[...r.stages].reverse().find(s=>s.status==="done"); if(last&&!r.stages.some(s=>ui[s.stage].open)) ui[last.stage].open=true;
+    $("#logs").innerHTML="";r.logs.forEach(addLog);}
+  renderAll();
+}
+const stageOf=n=>run?.stages.find(s=>s.stage===n)||{stage:n,status:"pending",steps:[]};
+function renderAll(){renderRunbar();renderBoard();(S?.stages||Object.keys(META)).forEach(renderCard);}
+
+function renderRunbar(){
+  if(!run){$("#runstatus").textContent="no runs";return;}
+  const b=$("#runstatus");b.className="badge "+run.status;b.textContent=run.status.replace("_"," ");
+  $("#runmeta").textContent=`${run.trigger} · started ${ago(run.started)}${run.error?" · "+run.error:""}`;
+  $("#runelapsed").textContent=run.status==="running"?"elapsed "+dur(run.started):run.finished?"took "+dur(run.started,run.finished):"";
+}
+
+/* ---------- board ---------- */
+function renderBoard(){
+  const names=S?.stages||Object.keys(META);
+  $("#board").innerHTML=names.map((n,i)=>{const s=stageOf(n);const [ic,nm]=META[n];
+    const t=s.status==="running"?dur(s.started):s.finished&&s.started?dur(s.started,s.finished):"";
+    const steps=(s.steps||[]);
+    const pr=s.status==="running"?(progress[n]??null):s.status==="done"?100:null;
+    const done=steps.filter(x=>x.status==="done").length;
+    return `<div class="sbox ${s.status} ${focus===n?"sel":""}" data-s="${n}">
+      <div class="hd"><div class="ico">${ic}</div><div style="min-width:0"><div class="ix">STAGE ${String(i+1).padStart(2,"0")}</div><div class="tt">${nm}</div></div></div>
+      <div class="pb"><div style="width:${pr??0}%"></div></div>
+      <ul class="steps">${steps.length?steps.map(x=>`<li class="${x.status}" title="${esc(x.label)} — ${esc(x.detail)}"><span class="si ${x.status}">${SICON[x.status]??""}</span><span class="lb">${esc(x.label)}</span>${x.detail?`<span class="dt">${esc(x.detail)}</span>`:""}</li>`).join("")
+        :`<li class="none">${s.status==="pending"?"Waiting for previous stage":s.status==="skipped"?"Skipped":"…"}</li>`}</ul>
+      <div class="ft"><span class="badge ${s.status}" style="padding:1px 8px;font-size:11px">${STLABEL[s.status]||s.status}</span><span>${steps.length?done+"/"+steps.length+" steps":""}${t?" · "+t:""}</span></div></div>`}).join("");
+  $$(".sbox").forEach(b=>b.onclick=()=>{const n=b.dataset.s;focus=n;ui[n]={...(ui[n]||{tab:"out"}),open:true};renderCard(n);renderBoard();$("#card-"+n)?.scrollIntoView({behavior:"smooth",block:"start"});});
+}
+
+/* ---------- per-stage cards ---------- */
+function bars(obj){return Object.entries(obj).map(([k,v])=>`<div class="bar"><span>${esc(k.replace(/_/g," "))}</span><div class="tr"><div class="fl" style="width:${v}%;background:${v>=75?"var(--good)":v>=55?"var(--blue)":"var(--warn)"}"></div></div><span class="num">${v}</span></div>`).join("")}
+const R={
+  trends:o=>`<div class="cols2"><div><h3>Chosen topics</h3>${o.topics.map((t,i)=>`<div class="scene"><div class="n">${i+1}</div><div><b>${esc(t.topic)}</b> <span class="tag">${esc(t.category)}</span><div>${esc(t.angle)}</div><div class="muted" style="font-size:12px">trend ${t.trend_strength} · niche fit ${t.niche_fit} · ${esc(t.why_now)}</div></div></div>`).join("")}</div>
+    <div><h3>Top live signals (${o.raw_count} total · picked by ${esc(o.source)})</h3><table>${(o.top_signals||[]).map(s=>`<tr><td><span class="tag">${esc(s.source)}</span></td><td>${esc(s.title)}</td><td class="muted">${s.score}</td></tr>`).join("")}</table></div></div>`,
+  script:o=>{const s=o.winner;return `<dl class="kv"><dt>Winning topic</dt><dd><b>${esc(o.topic.topic)}</b></dd><dt>Hook style</dt><dd><span class="tag">${esc(s.hook_style)}</span></dd><dt>Drafts written</dt><dd>${o.drafts}</dd></dl>
+    <div class="scene"><div class="n">0</div><div><b>HOOK · ${esc(s.hook_on_screen)}</b><div>${esc(s.hook)}</div></div></div>
+    ${s.scenes.map((x,i)=>`<div class="scene"><div class="n">${i+1}</div><div><b>${esc(x.emoji)} ${esc(x.on_screen_text)}</b> <span class="muted" style="font-size:11px">🖼 ${esc(x.visual_keyword)}</span><div>${esc(x.narration)}</div></div></div>`).join("")}
+    <div class="scene"><div class="n">★</div><div><b>CTA</b><div>${esc(s.cta)} ${esc(s.loop_line||"")}</div></div></div>`},
+  critic:o=>{const b=o.best;return `<div class="cols2"><div><div class="row" style="align-items:flex-end;gap:22px"><div><div class="score" style="color:${b.overall>=75?"var(--good)":b.overall>=60?"var(--warn)":"var(--bad)"}">${b.overall}</div><div class="muted">overall · ${esc(b.verdict)}</div></div><div><div style="font-size:20px;font-weight:700">${esc(b.predicted_views)}</div><div class="muted">predicted views</div></div></div>
+    <div style="margin-top:12px">${bars(b.scores)}</div><div class="muted" style="font-size:12px;margin-top:8px">${o.insights.cold_start?"Cold start — no performance history yet":"Learned from "+o.insights.published_with_metrics+" published reels"}</div>
+    ${b.strengths.length?`<h3 style="margin-top:14px">Strengths</h3>${b.strengths.map(x=>`<div>✓ ${esc(x)}</div>`).join("")}`:""}
+    ${b.fixes.length?`<h3 style="margin-top:14px">Remaining fixes</h3>${b.fixes.map(x=>`<div class="muted">• ${esc(x)}</div>`).join("")}`:""}</div>
+    <div><h3>Leaderboard (all drafts)</h3><table><tr><th>Topic</th><th>Draft</th><th>Score</th><th>Verdict</th></tr>${o.leaderboard.map((l,i)=>`<tr><td>${i===0?"🏆 ":""}${esc(l.topic)}</td><td>${l.revision+1}</td><td><b>${l.score}</b></td><td>${esc(l.verdict)}</td></tr>`).join("")}</table>
+    <h3 style="margin-top:14px">Reasoning</h3><div class="muted">${esc(b.reasoning)}</div></div></div>`},
+  video:o=>`<div class="live"><video src="/api/runs/${run.id}/video" controls playsinline poster="/api/runs/${run.id}/preview"></video><dl class="kv" style="align-content:start"><dt>Resolution</dt><dd>${o.resolution}</dd><dt>Frame rate</dt><dd>${o.fps} fps</dd><dt>Frames</dt><dd>${o.frames}</dd><dt>Duration</dt><dd>${o.duration}s</dd><dt>File size</dt><dd>${o.size_mb} MB</dd><dt>Theme</dt><dd>${esc(o.theme)}</dd><dt>Stock photos</dt><dd>${o.stock_photos}</dd><dt>Word timings</dt><dd>${o.word_timings}</dd><dt>File</dt><dd class="muted" style="font-size:12px;word-break:break-all">${esc(o.video_path)}</dd></dl></div>`,
+  metadata:o=>`<div class="cols2"><div><dl class="kv"><dt>Title</dt><dd><b>${esc(o.title)}</b></dd><dt>Best hours</dt><dd>${o.best_post_hours.map(h=>h+":00").join(", ")}</dd><dt>Keywords</dt><dd>${o.keywords.map(k=>`<span class="tag">${esc(k)}</span>`).join("")}</dd></dl>
+    <h3 style="margin-top:14px">Hashtags</h3>${o.hashtags.map(h=>`<span class="tag">${esc(h)}</span>`).join("")}</div><div><h3>Caption</h3><div style="white-space:pre-wrap">${esc(o.caption)}</div></div></div>`,
+  upload:o=>o.error?`<div style="color:var(--bad)">${esc(o.error)}</div>`:`<div class="shots">${(o.screenshots||[]).map(p=>`<a href="/api/shot?path=${encodeURIComponent(p)}" target="_blank"><img src="/api/shot?path=${encodeURIComponent(p)}"></a>`).join("")}</div>`,
+};
+function outputPane(n,s){
+  if(s.status==="waiting") return `<div class="empty">The reel is ready and waiting for your approval.<br><br><button class="btn primary" onclick="show('queue')">Open approval queue</button></div>`;
+  if(n==="video"&&s.status==="running") return `<div class="live"><img src="/api/runs/${run.id}/preview?t=${previewTs}" onerror="this.style.visibility='hidden'" onload="this.style.visibility='visible'"><div><div class="score" style="font-size:34px">${progress.video??0}%</div><div class="muted">rendering live preview — updates every 2 seconds</div><div class="progress" style="margin-top:12px"><div style="width:${progress.video??0}%"></div></div></div></div>`;
+  if(s.output&&Object.keys(s.output).length){try{return R[n](s.output)}catch(e){return `<pre>${esc(JSON.stringify(s.output,null,2))}</pre>`}}
+  if(s.status==="running") return `<div class="empty">Working… see the steps above and the Logs tab.</div>`;
+  return `<div class="empty">${s.status==="pending"?"This stage hasn't started yet.":STLABEL[s.status]||s.status}</div>`;
+}
+function logsOf(n){return (run?.logs||[]).filter(l=>l.stage===n)}
+function logLine(l){return `<div class="${l.level}"><span class="t">${new Date(l.ts*1000).toLocaleTimeString()}</span> ${esc(l.msg)}</div>`}
+function renderCard(n){
+  const host=$("#scards");if(!host)return;
+  let el=$("#card-"+n);
+  if(!el){el=document.createElement("div");el.id="card-"+n;el.className="scard";host.appendChild(el);
+    el.innerHTML=`<div class="ch"><div class="num"></div><div><h4></h4><div class="desc"></div></div><div class="rt"><span class="tmr"></span><span class="badge"></span><span class="chev">▶</span></div></div><div class="cb"><div class="tabs"></div><div class="pane"></div></div>`;
+    el.querySelector(".ch").onclick=()=>{ui[n]={...(ui[n]||{tab:"out"}),open:!ui[n]?.open};renderCard(n);renderBoard();};}
+  const s=stageOf(n), st=ui[n]||(ui[n]={open:false,tab:"out"}), idx=(S?.stages||Object.keys(META)).indexOf(n)+1;
+  el.className=`scard ${s.status} ${st.open?"open":""}`;
+  el.querySelector(".num").textContent=String(idx).padStart(2,"0");
+  el.querySelector("h4").textContent=META[n][0]+"  "+META[n][1];
+  el.querySelector(".desc").textContent=META[n][2];
+  el.querySelector(".tmr").textContent=s.status==="running"?dur(s.started):s.finished&&s.started?dur(s.started,s.finished):"";
+  const b=el.querySelector(".rt .badge");b.className="badge "+s.status;b.textContent=STLABEL[s.status]||s.status;
+  if(!st.open)return;
+  const nl=logsOf(n).length;
+  const tabs=[["out","Output"],["logs",`Logs (${nl})`],["data","Raw data"]];
+  el.querySelector(".tabs").innerHTML=tabs.map(([k,l])=>`<button class="${st.tab===k?"on":""}" data-t="${k}">${l}</button>`).join("");
+  el.querySelectorAll(".tabs button").forEach(x=>x.onclick=e=>{e.stopPropagation();st.tab=x.dataset.t;renderCard(n)});
+  const h=st.tab==="out"?outputPane(n,s):st.tab==="logs"?`<div class="logs">${logsOf(n).map(logLine).join("")||'<span class="muted">No log lines yet.</span>'}</div>`
+    :`<pre>${esc(JSON.stringify({status:s.status,steps:s.steps,output:s.output},null,2))}</pre>`;
+  const pane=el.querySelector(".pane");
+  if(pane._h!==h){pane._h=h;pane.innerHTML=h;const lg=pane.querySelector(".logs");if(lg)lg.scrollTop=lg.scrollHeight;}
+}
+function addLog(l){const box=$("#logs");const d=document.createElement("div");d.className=l.level;
+  d.innerHTML=`<span class="t">${new Date(l.ts*1000).toLocaleTimeString()}</span> <span class="s">[${esc(l.stage)}]</span> ${esc(l.msg)}`;
+  const atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<40;box.appendChild(d);if(atBottom)box.scrollTop=box.scrollHeight;}
+
+/* ---------- live events ---------- */
+function connect(){
+  const es=new EventSource("/api/events");
+  es.onmessage=e=>{const m=JSON.parse(e.data);const mine=run&&m.run_id===run.id;
+    if(m.kind==="log"){ if(mine){run.logs.push(m);addLog(m);if(ui[m.stage]?.tab==="logs")renderCard(m.stage);} }
+    else if(m.kind==="step"){ if(mine){stageOf(m.stage).steps=m.steps;renderBoard();} }
+    else if(m.kind==="progress"){ if(mine){progress[m.stage]=m.pct;renderBoard();if(m.stage==="video")renderCard("video");} }
+    else if(m.kind==="preview"){ if(mine){previewTs=Date.now();renderCard("video");} }
+    else if(m.kind==="stage"){ if(mine){const s=stageOf(m.stage);s.status=m.status;
+        if(m.status==="running"){s.started=m.ts;progress[m.stage]=0;ui[m.stage]={open:true,tab:"out"};focus=null;}
+        else s.finished=m.ts;
+        if(m.output)s.output=m.output; renderAll();} }
+    else if(m.kind==="run"){ if(!run||m.run_id!==run.id){follow=true;run=null;} refresh();
+      if(m.status==="awaiting_approval")toast("🎬 New reel ready for approval"); if(m.status==="published")toast("🎉 Published to Instagram"); }
+  };
+  es.onerror=()=>{es.close();setTimeout(connect,3000)};
+}
+
+/* ---------- actions ---------- */
+$("#runbtn").onclick=async()=>{const sw=window.open("/studio","reelforge-studio");try{const r=await api("/api/run",{method:"POST"});if(sw)sw.focus();toast("Run #"+r.run_id+" started");follow=true;run=null;show("overview");refresh()}catch(e){toast(e.message)}};
+
+async function loadQueue(){
+  const rows=await api("/api/reels?status=awaiting_approval");const failed=await api("/api/reels?status=failed");
+  const all=[...rows,...failed];
+  $("#queue").innerHTML=all.length?all.map(r=>`<div class="card qcard"><video src="/api/media/${r.id}/video" controls playsinline poster="/api/media/${r.id}/thumb"></video>
+    <div><div class="row"><b style="font-size:16px">${esc(r.title)}</b><span class="status"><span class="dot ${STATUSDOT[r.status]}"></span>${r.status.replace("_"," ")}</span></div>
+    <div class="muted" style="margin:4px 0 8px">Critic ${r.critic_score}/100 · predicted ${esc(r.predicted_views)} · ${r.duration}s · ${ago(r.created)}</div>
+    <label>Caption</label><textarea id="cap-${r.id}">${esc(r.caption)}</textarea>
+    <label>Hashtags</label><input id="tag-${r.id}" value="${esc(r.hashtags)}">
+    <div class="row" style="margin-top:12px"><button class="btn good" onclick="approve(${r.id})">${r.status==="failed"?"Retry upload":"Approve & publish"}</button><button class="btn bad" onclick="rejectReel(${r.id})">Reject</button>
+    <a class="btn sm" href="/api/media/${r.id}/video" download>Download MP4</a></div></div></div>`).join(""):`<div class="card empty">No reels waiting. Run the pipeline to make one.</div>`;
+}
+async function approve(id){if(!confirm("Publish this reel to Instagram now? A browser window will open and post it."))return;
+  await api(`/api/reels/${id}/approve`,{method:"POST",body:JSON.stringify({caption:$("#cap-"+id).value,hashtags:$("#tag-"+id).value})});toast("Uploading… watch the browser window");show("overview");refresh();}
+async function rejectReel(id){await api(`/api/reels/${id}/reject`,{method:"POST"});loadQueue();refresh();}
+
+function barChart(el,data,key,color,label){
+  const W=600,H=220,P={l:44,r:10,t:12,b:26};const vals=data.map(d=>d[key]??0);const max=Math.max(1,...vals)*1.1;
+  const bw=Math.min(36,(W-P.l-P.r)/Math.max(data.length,1)-2);const x=i=>P.l+i*((W-P.l-P.r)/Math.max(data.length,1))+1;const y=v=>P.t+(H-P.t-P.b)*(1-v/max);
+  const ticks=[0,max/2,max].map(v=>`<line x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}" stroke="#232836"/><text x="${P.l-6}" y="${y(v)+4}" fill="#6b7285" font-size="11" text-anchor="end">${fmt(Math.round(v))}</text>`).join("");
+  const rects=data.map((d,i)=>{const v=d[key];if(v==null)return"";const h=Math.max(0,y(0)-y(v));return `<path data-i="${i}" d="M${x(i)},${y(0)} v${-Math.max(h-4,0)} q0,-4 4,-4 h${bw-8} q4,0 4,4 v${Math.max(h-4,0)} z" fill="${color}"/>`}).join("");
+  const hits=data.map((d,i)=>`<rect data-i="${i}" x="${x(i)-1}" y="${P.t}" width="${bw+2}" height="${H-P.t-P.b}" fill="transparent"/>`).join("");
+  const xl=data.map((d,i)=>`<text x="${x(i)+bw/2}" y="${H-8}" fill="#6b7285" font-size="10" text-anchor="middle">#${d.id}</text>`).join("");
+  el.innerHTML=data.length?`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${ticks}${rects}${xl}${hits}</svg><div class="tip"></div>`:`<div class="empty">No data yet</div>`;
+  const tip=el.querySelector(".tip");el.querySelectorAll("rect[data-i]").forEach(r=>{r.onmousemove=e=>{const d=data[r.dataset.i];tip.style.display="block";tip.innerHTML=`<b>#${d.id}</b> ${esc(d.topic).slice(0,40)}<br>${label}: <b>${d[key]??"no data"}</b>`;const b=el.getBoundingClientRect();tip.style.left=Math.min(e.clientX-b.left+12,b.width-220)+"px";tip.style.top=(e.clientY-b.top-10)+"px"};r.onmouseleave=()=>tip.style.display="none"});
+}
+async function loadLibrary(){
+  const a=await api("/api/analytics");const d=a.reels.slice(-30);
+  barChart($("#ch-score"),d,"score","#338ced","Critic score");barChart($("#ch-views"),d,"views","#e76624","Views");
+  const ins=a.insights;
+  $("#insights").innerHTML=ins.cold_start?`<div class="muted">Cold start: once you enter views/likes for published reels below, the critic starts weighting topics, hook styles, lengths and posting hours that work for <i>your</i> audience.</div>`:
+   `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+     <div><div class="muted">Median views</div><div class="score" style="font-size:28px">${fmt(ins.median_views)}</div></div>
+     <div><div class="muted">Avg engagement</div><div class="score" style="font-size:28px">${(ins.avg_engagement_rate*100).toFixed(1)}%</div></div>
+     <div><div class="muted">Best hook styles</div>${Object.entries(ins.by_hook_style).sort((a,b)=>b[1].avg_views-a[1].avg_views).slice(0,3).map(([k,v])=>`<div>${esc(k)} · ${fmt(v.avg_views)}</div>`).join("")}</div>
+     <div><div class="muted">Best posting hours</div><div>${ins.best_post_hours.map(h=>h+":00").join(", ")||"–"}</div></div></div>`;
+  const rows=await api("/api/reels");
+  $("#libtable").innerHTML=`<tr><th></th><th>Reel</th><th>Status</th><th>Score</th><th>Views</th><th>Likes</th><th>Comments</th><th>Shares</th><th>Saves</th><th></th></tr>`+rows.map(r=>`<tr>
+    <td><img src="/api/media/${r.id}/thumb" style="width:36px;height:64px;object-fit:cover;border-radius:6px" onerror="this.style.display='none'"></td>
+    <td><b>${esc(r.title)}</b><div class="muted" style="font-size:12px">${esc(r.hook_style)} · ${ago(r.created)}</div></td>
+    <td><span class="status"><span class="dot ${STATUSDOT[r.status]||""}"></span>${esc(r.status.replace("_"," "))}</span></td><td>${r.critic_score??"–"}</td>
+    ${["views","likes","comments","shares","saves"].map(k=>`<td><input class="mini" id="m-${k}-${r.id}" value="${r[k]??""}" inputmode="numeric"></td>`).join("")}
+    <td><button class="btn sm" onclick="saveMetrics(${r.id})">Save</button></td></tr>`).join("");
+}
+async function saveMetrics(id){const b={};["views","likes","comments","shares","saves"].forEach(k=>b[k]=$(`#m-${k}-${id}`).value);await api(`/api/reels/${id}/metrics`,{method:"POST",body:JSON.stringify(b)});toast("Saved — the critic will use this next run");loadLibrary();}
+
+async function loadTrends(){const t=await api("/api/trends");
+  $("#trendtable").innerHTML=t.length?`<tr><th>Source</th><th>Signal</th><th>Strength</th></tr>`+t.map(x=>`<tr><td><span class="tag">${esc(x.source)}</span></td><td>${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>`:esc(x.title)}</td><td><div class="bar" style="grid-template-columns:1fr 36px;margin:0"><div class="tr"><div class="fl" style="width:${Math.min(100,x.score)}%"></div></div><span class="num">${Math.round(x.score)}</span></div></td></tr>`).join(""):`<tr><td class="empty">No trends yet — run the pipeline.</td></tr>`;}
+
+async function loadRuns(){const rs=await api("/api/runs");
+  $("#runtable").innerHTML=`<tr><th>#</th><th>Started</th><th>Trigger</th><th>Topic</th><th>Score</th><th>Status</th><th>Duration</th><th></th></tr>`+rs.map(r=>`<tr><td>${r.id}</td><td>${new Date(r.started*1000).toLocaleString()}</td><td>${esc(r.trigger)}</td><td>${esc(r.topic||"–")}</td><td>${r.critic_score??"–"}</td>
+   <td><span class="status"><span class="dot ${STATUSDOT[r.status]||""}"></span>${esc(r.status.replace("_"," "))}</span>${r.error?`<div class="muted" style="font-size:11px;max-width:320px">${esc(r.error)}</div>`:""}</td><td>${dur(r.started,r.finished)}</td><td><button class="btn sm" onclick="openRun(${r.id})">Inspect</button></td></tr>`).join("");}
+async function openRun(id){const r=await api("/api/runs/"+id);follow=id===S?.latest_run?.id;run=null;show("overview");setRun(r);loadRunPicker();}
+
+/* ---------- settings ---------- */
+const FIELDS=[
+ ["Channel",[["channel.niche","Niche"],["channel.audience","Audience"],["channel.tone","Tone"],["channel.language","Language"]]],
+ ["Trends & script",[["trends.geo","Google Trends region (e.g. IN, US)"],["trends.topics_per_run","Topics competing per run","n"],["script.target_seconds","Target reel length (s)","n"],["script.max_revisions","Max critic revisions","n"],["critic.min_score","Minimum critic score to render","n"]]],
+ ["Video",[["video.fps","Frame rate","n"],["video.voice","Voice (edge-tts name)"],["video.voice_rate","Voice speed (e.g. +8%)"],["video.theme","Theme",["auto","neon","sunset","ocean","forest","mono"]],["video.music_volume","Music volume (0-1)","n"]]],
+ ["Publishing & schedule",[["upload.auto_publish","Auto-publish without approval","b"],["upload.headless","Hide browser while uploading","b"],["scheduler.enabled","Scheduler enabled","b"],["scheduler.every_hours","Run every N hours","n"],["scheduler.max_reels_per_day","Max reels per day","n"]]],
+ ["Model",[["llm.model","Claude model"],["llm.effort","Effort",["low","medium","high","xhigh"]]]],
+];
+const get=(o,p)=>p.split(".").reduce((a,k)=>a?.[k],o);
+async function loadSettings(){const c=await api("/api/config");
+  $("#settings").innerHTML=FIELDS.map(([g,fs])=>`<div class="card"><h3>${g}</h3>${fs.map(([p,l,t])=>{const v=get(c,p);
+    if(t==="b")return `<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-p="${p}" data-t="b" ${v?"checked":""} style="width:auto">${l}</label>`;
+    if(Array.isArray(t))return `<label>${l}</label><select data-p="${p}">${t.map(o=>`<option ${o===v?"selected":""}>${o}</option>`).join("")}</select>`;
+    return `<label>${l}</label><input data-p="${p}" data-t="${t||""}" value="${esc(v)}">`}).join("")}</div>`).join("");}
+$("#savecfg").onclick=async()=>{const patch={};$$("#settings [data-p]").forEach(el=>{const [a,b]=el.dataset.p.split(".");patch[a]=patch[a]||{};
+  patch[a][b]=el.dataset.t==="b"?el.checked:el.dataset.t==="n"?Number(el.value):el.value});
+  if(patch.upload.auto_publish&&!confirm("Auto-publish posts reels to Instagram with no human review. Turn it on?"))patch.upload.auto_publish=false;
+  await api("/api/config",{method:"POST",body:JSON.stringify(patch)});toast("Settings saved");refresh();};
+$("#loginbtn").onclick=async()=>{await api("/api/login-browser",{method:"POST"});toast("Log in to Instagram in the window that opened");};
+
+setInterval(()=>{$("#clock").textContent=new Date().toLocaleString();if(run&&run.status==="running"){renderRunbar();renderBoard();run.stages.filter(x=>x.status==="running").forEach(x=>renderCard(x.stage))}},1000);
+setInterval(refresh,15000);
+refresh();connect();
+if(location.hash==="#queue")show("queue");
+</script>
+</body>
+</html>

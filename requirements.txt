@@ -1,0 +1,13 @@
+anthropic>=0.70
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pyyaml>=6.0
+requests>=2.32
+feedparser>=6.0
+numpy>=2.0
+pillow>=10.4
+imageio-ffmpeg>=0.5
+edge-tts>=7.0
+pyttsx3>=2.90
+playwright>=1.48
+python-dotenv>=1.0
